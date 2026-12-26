@@ -1,0 +1,664 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Wallpaper: set the home / lock wallpaper through WallpaperManager. Normal permission, granted at install. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Network: only used by the optional weather feature (Open-Meteo) when the user enables it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Floating widgets. Never requested automatically; the user is sent to Android settings after an explanation. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Re-arms the single daily midnight refresh of the date widgets after a reboot. No other boot work. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Weather widgets, "My location" only: approximate position, asked for in the widget settings, never in the background. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Quick Settings widgets. ACCESS_WIFI_STATE only reads whether Wi-Fi is on. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Special permission, never granted at install: the person allows it on a system page, only to change brightness and auto-rotate. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <!-- Lets the person give Mote Do Not Disturb access on a system page (to switch DND and to silence the ringer). -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- Steps widgets: reads the phone's own step counter, once per refresh. Runtime permission, asked in the widget editor. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Bluetooth widget: name and battery of a paired audio device (Android 12+ "Nearby devices"). Asked in the widget editor. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Android 11 and older: the same job under the old permission name. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+
+    <uses-feature
+        android:name="android.hardware.sensor.stepcounter"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.software.live_wallpaper"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Mote">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Shared configuration screen for all ten home-screen widgets. -->
+        <activity
+            android:name=".features.widgets.WidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Live wallpaper engine: video, GIF and interactive experiments. -->
+        <service
+            android:name=".services.wallpaper.MoteWallpaperService"
+            android:exported="true"
+            android:label="@string/live_wallpaper_label"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper_info" />
+        </service>
+
+        <!-- Hosts the floating overlay widgets. Runs only while at least one floating widget is enabled. -->
+        <service
+            android:name=".services.floating.FloatingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="@string/floating_special_use" />
+        </service>
+
+        <!-- Only used to obtain MediaSession access for the music widget. Mote never reads notification content. -->
+        <service
+            android:name=".features.music.MoteNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".features.widgets.ClockWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_clock" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.BatteryWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_battery">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_battery" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.CpuWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_cpu">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_cpu" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.RamWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_ram">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_ram" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.StorageWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_storage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_storage" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.NetworkWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_network">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_network" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.MusicWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_music">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_music" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.WeatherWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_weather">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_weather" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.CalendarWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_calendar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_calendar" />
+        </receiver>
+
+        <receiver
+            android:name=".features.widgets.SystemMonitorWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label_system">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_system" />
+        </receiver>
+
+    
+        <!-- Glass widgets (calendar and clock designs). Independent of the original ten widgets. -->
+        <activity
+            android:name=".features.glass.GlassConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".features.glass.GlassCalendarSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_calendar_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_calendar_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassCalendarWideReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_calendar_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_calendar_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassCalendarStripReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_calendar_strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_calendar_strip" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassClockWideReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_clock_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_clock_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassClockHalfReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_clock_half">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_clock_half" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassWeatherWideReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_weather_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_weather_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassWeatherBarReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_weather_bar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_weather_bar" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassWeatherSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_weather_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_weather_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassWeatherPillReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_weather_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_weather_pill" />
+        </receiver>
+
+
+        <!-- Phase 2D: personalise and productivity widgets. Editor: PersonalConfigActivity. No network access. -->
+        <activity
+            android:name=".features.glass.PersonalConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Shares a generated QR image (cache folder only, one file, read access granted per share). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/mote_file_paths" />
+        </provider>
+
+        <receiver
+            android:name=".features.glass.GlassPersonalCardReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_personal_card">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_personal_card" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassCountdownReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_countdown" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassEventCountdownReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_event_countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_event_countdown" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassPlateWideReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_plate_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_plate_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassPlateSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_plate_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_plate_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassHabitReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_habit">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_habit" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassYearReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_year">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_year" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassQrReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qr">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qr" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassBookmarksReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_bookmarks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_bookmarks" />
+        </receiver>
+
+        <!-- Phase 2E: health and Bluetooth widgets. Editor: SensorConfigActivity. No network access. -->
+        <activity
+            android:name=".features.glass.SensorConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".features.glass.GlassStepsPillReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_steps_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_steps_pill" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassStepsSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_steps_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_steps_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassWaterSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_water_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_water_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassWaterPillReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_water_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_water_pill" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassBluetoothReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_bluetooth">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+                <action android:name="android.bluetooth.adapter.action.STATE_CHANGED" />
+                <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+                <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_bluetooth" />
+        </receiver>
+
+        <!-- Phase 2E-2: Quick Settings widgets. Editor: QsConfigActivity. Opens system screens through the see-through QsLaunchActivity. -->
+        <activity
+            android:name=".features.glass.QsConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".features.glass.QsLaunchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
+            android:name=".features.glass.GlassQsSliderWideReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qs_slider_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qs_slider_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassQsSliderTallReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qs_slider_tall">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qs_slider_tall" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassQsAlertSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qs_alert_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qs_alert_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassQsTileWideReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qs_tile_wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qs_tile_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassQsTileSquareReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qs_tile_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qs_tile_square" />
+        </receiver>
+
+        <receiver
+            android:name=".features.glass.GlassQsTilePillReceiver"
+            android:exported="true"
+            android:label="@string/glass_label_qs_tile_pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_glass_qs_tile_pill" />
+        </receiver>
+
+        <!-- See-through screen opened by tapping a "My location" weather widget. -->
+        <activity
+            android:name=".features.glass.WxRefreshActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- One inexact alarm per day refreshes date widgets at midnight; also re-armed on boot and time/zone changes. -->
+        <receiver
+            android:name=".features.glass.GlassMidnightReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.mote.app.glass.MIDNIGHT" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

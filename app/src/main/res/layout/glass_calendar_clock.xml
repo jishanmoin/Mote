@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar design with digital time, date and an analog clock. All three tick by themselves. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/glass_panel"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextClock
+            android:id="@+id/glass_cc_time"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="64sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="2sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="@font/poppins_semibold"
+            android:format12Hour="hh:mm"
+            android:format24Hour="HH:mm"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#FFFFFFFF" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:orientation="horizontal">
+
+            <TextClock
+                android:id="@+id/glass_cc_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_bold"
+                android:format12Hour="d"
+                android:format24Hour="d"
+                android:includeFontPadding="false"
+                android:textColor="#FFC5FF00"
+                android:textSize="30sp" />
+
+            <TextClock
+                android:id="@+id/glass_cc_month"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/poppins_bold"
+                android:format12Hour="MMM"
+                android:format24Hour="MMM"
+                android:includeFontPadding="false"
+                android:textAllCaps="true"
+                android:textColor="#FFFFFFFF"
+                android:textSize="30sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <AnalogClock
+        android:id="@+id/glass_cc_analog"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:dial="@drawable/glass_dial"
+        android:hand_hour="@drawable/glass_hand_hour"
+        android:hand_minute="@drawable/glass_hand_minute" />
+</LinearLayout>

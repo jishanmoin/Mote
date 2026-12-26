@@ -1,0 +1,231 @@
+name: Build Mote APK
+
+# Runs on every push to main and can be started by hand (Actions tab > Build Mote APK > Run workflow).
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build debug and release APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # The project may sit at the repository root (normal case), inside a sub-folder
+      # (ZIP extracted into a folder), or still be an un-extracted ZIP file uploaded
+      # through the GitHub website. GitHub never unzips uploads, so we do it here.
+      - name: Locate Android project
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          find_gradlew() {
+            find "$1" -maxdepth 3 -name gradlew -not -path '*/.git/*' -not -path '*/node_modules/*' 2>/dev/null | head -n 1
+          }
+          GRADLEW="$(find_gradlew "$ROOT")"
+          if [ -z "$GRADLEW" ]; then
+            ZIP="$(find "$ROOT" -maxdepth 2 -iname '*.zip' -not -path '*/.git/*' | head -n 1 || true)"
+            if [ -n "$ZIP" ]; then
+              echo "No gradlew found. Extracting uploaded ZIP: $ZIP"
+              mkdir -p "$ROOT/_mote_src"
+              unzip -q -o "$ZIP" -d "$ROOT/_mote_src"
+              GRADLEW="$(find_gradlew "$ROOT/_mote_src")"
+            fi
+          fi
+          if [ -z "$GRADLEW" ]; then
+            echo "::error title=Project not found::Could not find 'gradlew' in the repository or in an uploaded ZIP. Upload the full contents of Mote-Android-Project.zip (see BUILD_GUIDE.md)."
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$GRADLEW")"
+          echo "Android project directory: $PROJECT_DIR"
+          ls -la "$PROJECT_DIR"
+          for required in settings.gradle.kts app/build.gradle.kts app/src/main/AndroidManifest.xml gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties; do
+            if [ ! -f "$PROJECT_DIR/$required" ]; then
+              echo "::error title=Incomplete project::Missing $required in $PROJECT_DIR. The upload is incomplete."
+              exit 1
+            fi
+          done
+          chmod +x "$PROJECT_DIR/gradlew"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+      # If the wrapper jar is not a known official Gradle jar this step fails. The build then
+      # falls back to the Gradle 8.10.2 that setup-gradle installs below instead of running the
+      # unverified jar. The result is shown in the job summary.
+      - name: Validate Gradle wrapper
+        id: wrapper
+        continue-on-error: true
+        uses: gradle/actions/wrapper-validation@v4
+        with:
+          min-wrapper-count: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Choose Gradle command
+        id: gradle
+        shell: bash
+        run: |
+          if [ "${{ steps.wrapper.outcome }}" = "success" ]; then
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+            echo "Using the validated Gradle wrapper."
+          else
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Wrapper not validated::Using Gradle 8.10.2 installed by setup-gradle instead of ./gradlew."
+          fi
+
+      - name: Show toolchain
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        shell: bash
+        run: |
+          java -version
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          ${{ steps.gradle.outputs.cmd }} --version
+
+      - name: Build debug APK
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p build-logs
+          ${{ steps.gradle.outputs.cmd }} --no-daemon --console=plain --stacktrace assembleDebug 2>&1 | tee build-logs/debug.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "### Kotlin / resource errors (first 60)"
+            echo '```'
+            grep -E "^e: |error: |AAPT: error|What went wrong" -A2 build-logs/debug.log | head -60 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Check debug APK exists
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIR=app/build/outputs/apk/debug
+          if ! ls "$DIR"/*.apk >/dev/null 2>&1; then
+            echo "::error title=Debug APK missing::Gradle finished but no APK was found in $DIR"
+            ls -R app/build/outputs 2>/dev/null || true
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$DIR"/app-debug.apk dist/Mote-debug.apk
+          ls -la dist
+
+      # Optional signing: add four repository secrets (see BUILD_GUIDE.md). Without them the
+      # release APK is built unsigned, which Android cannot install, and is labelled as such.
+      - name: Prepare optional release signing
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MOTE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MOTE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MOTE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MOTE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mote-release.jks"
+            {
+              echo "MOTE_KEYSTORE_FILE=$RUNNER_TEMP/mote-release.jks"
+              echo "MOTE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "MOTE_KEY_ALIAS=$KEY_ALIAS"
+              echo "MOTE_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets found. The release APK will be signed."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No signing secrets set. The release APK will be UNSIGNED."
+          fi
+
+      # Best effort: a release (R8/minified) problem must never block the debug APK you can install.
+      - name: Build release APK
+        id: release
+        continue-on-error: true
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-logs
+          ${{ steps.gradle.outputs.cmd }} --no-daemon --console=plain --stacktrace assembleRelease 2>&1 | tee build-logs/release.log
+          DIR=app/build/outputs/apk/release
+          mkdir -p dist
+          if [ -f "$DIR/app-release.apk" ]; then
+            cp "$DIR/app-release.apk" dist/Mote-release-signed.apk
+          elif [ -f "$DIR/app-release-unsigned.apk" ]; then
+            cp "$DIR/app-release-unsigned.apk" dist/Mote-release-UNSIGNED-not-installable.apk
+          else
+            echo "::error title=Release APK missing::No release APK found in $DIR"
+            ls -R app/build/outputs 2>/dev/null || true
+            exit 1
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mote-debug-apk
+          path: ${{ steps.locate.outputs.project_dir }}/dist/Mote-debug.apk
+          if-no-files-found: error
+
+      - name: Upload release APK
+        if: steps.release.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mote-release-apk
+          path: |
+            ${{ steps.locate.outputs.project_dir }}/dist/Mote-release-signed.apk
+            ${{ steps.locate.outputs.project_dir }}/dist/Mote-release-UNSIGNED-not-installable.apk
+          if-no-files-found: warn
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            ${{ steps.locate.outputs.project_dir }}/app/build/reports
+            ${{ steps.locate.outputs.project_dir }}/build/reports
+            ${{ steps.locate.outputs.project_dir }}/build-logs
+          if-no-files-found: ignore
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Mote build"
+            echo "- Debug APK: ${{ job.status == 'success' && 'built, download artifact Mote-debug-apk' || 'see logs' }}"
+            echo "- Release APK: ${{ steps.release.outcome }} (signed: ${{ steps.signing.outputs.signed }})"
+            echo "- Install the debug APK on your phone. The release APK is installable only when it is signed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Failure hints
+        if: failure()
+        shell: bash
+        run: |
+          echo "::notice title=Build failed::Open the failed step above and look for lines starting with 'e:' (Kotlin errors) or 'What went wrong'. Common causes: incomplete upload (missing files), or a dependency download problem (re-run the job)."
