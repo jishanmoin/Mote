@@ -131,3 +131,8 @@ Incomplete / not started: Social, Games.
 - **GitHub Actions Gradle build succeeded** (debug and release, run 51917856359): a debug APK was produced. Details in BUILD_REPORT.md.
 - **Device testing has not been done.** Behaviour on real phones (Android 15 and older, different makers) is unverified.
 - Incomplete / not started: Social, Games.
+
+## FEATURE FREEZE (2026-12-26)
+- Baseline: commit with the successful Actions run 51917856359 (code identical at 73056d5; later commits are docs only). Tag: `baseline-build-ok`.
+- Frozen: no new features. Social and Games are not started. Existing widgets and designs must not change except to fix a reported bug.
+- Next step: device testing by the owner of the debug APK. Bug fixes will be limited to the affected functionality, re-checked with the existing tests and a fresh Actions build.
