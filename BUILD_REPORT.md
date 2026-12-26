@@ -134,3 +134,6 @@ Repository `jishanmoin/Mote`, branch `main`, workflow "Build Mote APK", run 5191
 - Earlier runs failed only in "Set up Android SDK": run 1 (licenses not accepted by the setup-android action) and run 2 (the action asked sdkmanager for the retired `tools` package). The workflow now uses the runner's preinstalled SDK, writes the license files and installs platform 35, build-tools 35.0.0 and platform-tools. No app code was changed for those two failures.
 
 **Still not done:** no device or emulator test. The APK being built does not show that any widget, permission flow or settings screen works on a phone. The 5,408 JVM checks and the renders remain the only behavioural evidence, and none of it ran on Android.
+
+## Step C change (clear glass, solid lime ON tiles), 2026-12-26
+Static checks 0 problems; weather 87, personal 150, health 76 and Quick Settings 5,408 JVM checks pass; QR 244/244; partial compile 297 classes; 493 stand-in renders produced. The GitHub Actions result for this change is recorded below once the run finishes. Device behaviour is not verified.

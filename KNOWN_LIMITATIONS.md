@@ -92,3 +92,6 @@
 - **Deliberate differences from the screenshots:** Volume 1 gets a "-" like Brightness 1; square and pill tiles show a small state line ("on", "off", "settings", "N/A") so a tile never pretends to know a state; Brightness shows "Tap to allow changes" until permission is granted. "Type 3" tiles are not in the screenshots and are not built. The icons are Mote's own drawings.
 - **Dark theme, hotspot and mobile data** are the least reliable states; see the table.
 - A deprecation warning for `Context.VIBRATOR_SERVICE` is kept for Android 8-11 compatibility.
+
+## Clear glass panels (2026-12-26)
+Widget panels are now see-through, like the original app on a real home screen. White text on a light or busy wallpaper can be hard to read. There is no per-widget choice of a dark panel yet.

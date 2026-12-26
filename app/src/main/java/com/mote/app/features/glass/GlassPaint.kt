@@ -22,8 +22,8 @@ object GlassColors {
     const val DIM_WHITE: Int = 0xB3FFFFFF.toInt()
     const val DOT_OFF: Int = 0xFF4C4C4C.toInt()
     const val INK: Int = 0xFF0A0A0C.toInt()
-    const val PANEL_TOP: Int = 0xFF1B1B22.toInt()
-    const val PANEL_BOTTOM: Int = 0xFF121116.toInt()
+    const val PANEL_TOP: Int = 0x1FFFFFFF
+    const val PANEL_BOTTOM: Int = 0x0DFFFFFF
     const val BORDER: Int = 0x38FFFFFF
     val SWATCHES: List<Int> = listOf(
         LIME,
@@ -263,6 +263,15 @@ class Scene(
         canvas.drawPath(outer, paint)
     }
 
+    /** Fills the whole widget panel (clipped to its rounded outline), e.g. the solid lime "on" tile. */
+    fun fillPanel(color: Int) {
+        canvas.save()
+        canvas.clipPath(panel)
+        paint.reset(); paint.isAntiAlias = true; paint.color = color
+        canvas.drawRect(0f, 0f, widthPx.toFloat(), heightPx.toFloat(), paint)
+        canvas.restore()
+    }
+
     /** Fills the top of the whole widget (full width, clipped to the rounded panel). */
     fun topBand(heightUnits: Float, color: Int) {
         canvas.save()
@@ -278,7 +287,7 @@ object GlassRender {
     const val CORNER_DP = 26f
 
     /**
-     * Draws the glass panel (dark gradient with a thin border) and then the design on top.
+     * Draws the glass panel (clear, see-through glass with a thin light border, as on a real home screen) and then the design on top.
      * Returns null if the bitmap cannot be allocated (very low memory), so the caller can fall back.
      */
     fun render(

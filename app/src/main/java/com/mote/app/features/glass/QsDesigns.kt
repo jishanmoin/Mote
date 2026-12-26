@@ -38,7 +38,8 @@ private fun rot(pts: List<Pair<Float, Float>>, deg: Float): List<Pair<Float, Flo
 }
 
 /** Draws the control's icon inside a box of half-size [r] around (cx, cy). [mute] adds the slash to the speaker. */
-fun Scene.qsIcon(fn: QsFn, cx: Float, cy: Float, r: Float, color: Int, mute: Boolean = false) {
+fun Scene.qsIcon(fn: QsFn, cx: Float, cy: Float, r: Float, color: Int, mute: Boolean = false, cut: Int = GlassColors.LIME) {
+    val inner = if (color == GlassColors.INK) cut else GlassColors.INK
     val st = r * 0.17f
     fun P(x: Float, y: Float) = (cx + x * r) to (cy + y * r)
     fun pts(list: List<Pair<Float, Float>>) = list.map { P(it.first, it.second) }
@@ -72,7 +73,7 @@ fun Scene.qsIcon(fn: QsFn, cx: Float, cy: Float, r: Float, color: Int, mute: Boo
         }
         QsFn.DND -> {
             disc(cx, cy, 0.9f * r, color)
-            line(cx - 0.45f * r, cy, cx + 0.45f * r, cy, st * 1.1f, GlassColors.INK)
+            line(cx - 0.45f * r, cy, cx + 0.45f * r, cy, st * 1.1f, inner)
         }
         QsFn.HOTSPOT -> {
             polyline(arc(cx, cy, 0.92f * r, 130f, 410f, 40), st, color)
@@ -82,7 +83,7 @@ fun Scene.qsIcon(fn: QsFn, cx: Float, cy: Float, r: Float, color: Int, mute: Boo
         QsFn.LOCATION -> {
             disc(cx, cy - 0.3f * r, 0.58f * r, color)
             fillPoly(pts(listOf(-0.5f to 0f, 0f to 1f, 0.5f to 0f)), color)
-            disc(cx, cy - 0.3f * r, 0.22f * r, GlassColors.INK)
+            disc(cx, cy - 0.3f * r, 0.22f * r, inner)
         }
         QsFn.ROTATE -> {
             val sq = rot(listOf(-0.5f to -0.5f, 0.5f to -0.5f, 0.5f to 0.5f, -0.5f to 0.5f, -0.5f to -0.5f), 20f)
@@ -96,7 +97,7 @@ fun Scene.qsIcon(fn: QsFn, cx: Float, cy: Float, r: Float, color: Int, mute: Boo
             val body = listOf(-0.32f to -0.42f, 0.32f to -0.42f, 0.32f to 0.95f, -0.32f to 0.95f)
             fillPoly(ptsRot(head, 40f), color); fillPoly(ptsRot(body, 40f), color)
             val b = pts(rot(listOf(0f to 0.05f), 40f))[0]
-            disc(b.first, b.second, 0.14f * r, GlassColors.INK)
+            disc(b.first, b.second, 0.14f * r, inner)
         }
         QsFn.VIBRATE -> {
             fillPoly(pts(listOf(-0.3f to -0.75f, 0.3f to -0.75f, 0.3f to 0.75f, -0.3f to 0.75f)), color)
@@ -135,7 +136,7 @@ object QsEnv {
 private val SDK get() = QsEnv.sdk
 
 private fun iconColor(state: QsState, accent: Int) = when (state) {
-    QsState.ON -> accent
+    QsState.ON -> GlassColors.INK
     QsState.UNAVAILABLE -> Q_OFF_ICON
     else -> GlassColors.WHITE
 }
@@ -166,30 +167,35 @@ fun tileNote(fn: QsFn): String = when (fn) {
     QsFn.HOTSPOT -> "Android does not let apps see or change the hotspot, so this always says \"settings\" and a tap opens network settings."
 }
 
-private fun Scene.subColor(s: QsState, accent: Int) = if (s == QsState.ON) accent else Q_DIM
+private fun Scene.subColor(s: QsState, accent: Int) = if (s == QsState.ON) 0xB30A0A0C.toInt() else Q_DIM
 
 object QsDesigns {
     // Type 1: icon at the left, name, state below
     val tilesWide: List<GlassDesign> = tileDesigns(QsCatalog.TYPE_WIDE, 300f, 136f) { sc, d, fn, v ->
         val s = v.state(fn)
-        sc.qsIcon(fn, 62f, 68f, 25f, iconColor(s, d.accent))
-        sc.text(fn.shortLabel, 188f, 66f, 30f, GlassColors.WHITE, sc.fonts.bold, Paint.Align.CENTER, 172f)
+        val on = s == QsState.ON
+        if (on) sc.fillPanel(d.accent)
+        sc.qsIcon(fn, 62f, 68f, 25f, iconColor(s, d.accent), cut = d.accent)
+        sc.text(fn.shortLabel, 188f, 66f, 30f, if (on) GlassColors.INK else GlassColors.WHITE, sc.fonts.bold, Paint.Align.CENTER, 172f)
         sc.text(QsMath.sub(s), 188f, 96f, 20f, sc.subColor(s, d.accent), sc.fonts.semibold, Paint.Align.CENTER, 172f)
     }
 
     // Type 2: centred icon, name under it
     val tilesSquare: List<GlassDesign> = tileDesigns(QsCatalog.TYPE_SQUARE, 200f, 200f) { sc, d, fn, v ->
         val s = v.state(fn)
-        sc.qsIcon(fn, 100f, 76f, 32f, iconColor(s, d.accent))
-        sc.text(fn.label, 100f, 142f, 23f, if (s == QsState.ON) d.accent else GlassColors.WHITE, sc.fonts.regular, Paint.Align.CENTER, 176f)
-        sc.text(QsMath.sub(s), 100f, 168f, 16f, Q_DIM, sc.fonts.regular, Paint.Align.CENTER, 176f)
+        val on = s == QsState.ON
+        if (on) sc.fillPanel(d.accent)
+        sc.qsIcon(fn, 100f, 76f, 32f, iconColor(s, d.accent), cut = d.accent)
+        sc.text(fn.label, 100f, 142f, 23f, if (on) GlassColors.INK else GlassColors.WHITE, sc.fonts.regular, Paint.Align.CENTER, 176f)
+        sc.text(QsMath.sub(s), 100f, 168f, 16f, sc.subColor(s, d.accent), sc.fonts.regular, Paint.Align.CENTER, 176f)
     }
 
     // Type 4: icon only
     val tilesPill: List<GlassDesign> = tileDesigns(QsCatalog.TYPE_PILL, 300f, 136f) { sc, d, fn, v ->
         val s = v.state(fn)
         val hint = s == QsState.UNKNOWN || s == QsState.UNAVAILABLE
-        sc.qsIcon(fn, 150f, if (hint) 58f else 68f, 28f, iconColor(s, d.accent))
+        if (s == QsState.ON) sc.fillPanel(d.accent)
+        sc.qsIcon(fn, 150f, if (hint) 58f else 68f, 28f, iconColor(s, d.accent), cut = d.accent)
         if (hint) sc.text(QsMath.sub(s), 150f, 112f, 15f, Q_DIM, sc.fonts.regular, Paint.Align.CENTER, 200f)
     }
 

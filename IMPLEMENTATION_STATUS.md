@@ -136,3 +136,9 @@ Incomplete / not started: Social, Games.
 - Baseline: commit with the successful Actions run 51917856359 (code identical at 73056d5; later commits are docs only). (A git tag could not be pushed from this session; use commit 73056d5.)
 - Frozen: no new features. Social and Games are not started. Existing widgets and designs must not change except to fix a reported bug.
 - Next step: device testing by the owner of the debug APK. Bug fixes will be limited to the affected functionality, re-checked with the existing tests and a fresh Actions build.
+
+## Step C fix after reference home-screen screenshots (2026-12-26)
+Your three screenshots of the original app's widgets running on your home screen showed two differences from Mote:
+- **Panel:** the real glass panel is almost see-through. Measured against the plain wallpaper, the panel adds only about 3-6 brightness levels (roughly a 5% white veil) plus a thin light border. Mote drew a solid dark card. Every Mote glass widget now uses clear glass (white 12% at the top fading to 5% at the bottom, same border).
+- **ON toggle tiles:** the real ON tile (Dark, Data) is filled solid lime with black icon and text. Mote drew a dark card with lime icon and text. All three tile layouts now fill the whole tile lime when ON, with dark icon and text; the sub-text stays readable. OFF, unknown and N/A tiles are unchanged.
+Not changed: the sliders, other widgets' content and layout. **Not checked on a device:** the new look is verified only through the stand-in renderer. Because the panel is clear, text on a busy wallpaper can be hard to read, as it is in the original.
