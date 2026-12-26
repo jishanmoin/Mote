@@ -123,3 +123,14 @@ A parser false positive in the syntax checker made me move the refresh worker in
 
 ### What I need from you
 Run the workflow and send me the failing step's text if it is red. Expect that a first build of this much uncompiled Compose/Glance code may fail; I will fix errors without removing features.
+
+## Real GitHub Actions build (2026-12-26) — Gradle build SUCCEEDED, APK produced
+
+Repository `jishanmoin/Mote`, branch `main`, workflow "Build Mote APK", run 51917856359 (commit 73056d5).
+
+- `./gradlew`-equivalent build **assembleDebug: BUILD SUCCESSFUL (2m 45s)** and **assembleRelease: BUILD SUCCESSFUL (2m 59s)**, including Kotlin compilation of all Compose/Glance code, resource linking, manifest merge and R8 for the release build.
+- Artifacts actually produced: `Mote-debug-apk` (Mote-debug.apk, 14.9 MB) and `Mote-release-apk` (unsigned release, not installable until signed).
+- The only compiler messages seen were deprecation warnings (e.g. `VIBRATOR_SERVICE`). The `this@SensorConfigActivity` fix from the pre-build review was in this build.
+- Earlier runs failed only in "Set up Android SDK": run 1 (licenses not accepted by the setup-android action) and run 2 (the action asked sdkmanager for the retired `tools` package). The workflow now uses the runner's preinstalled SDK, writes the license files and installs platform 35, build-tools 35.0.0 and platform-tools. No app code was changed for those two failures.
+
+**Still not done:** no device or emulator test. The APK being built does not show that any widget, permission flow or settings screen works on a phone. The 5,408 JVM checks and the renders remain the only behavioural evidence, and none of it ran on Android.

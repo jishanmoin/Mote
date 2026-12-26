@@ -126,3 +126,8 @@ Incomplete / not started: Social, Games.
 - One compile defect was found and fixed in `QsConfigActivity.kt` (wrong class label). Compose/Glance files remain uncompiled, so further compile errors are possible.
 - Nothing was removed or weakened to make a build pass.
 - Incomplete / not started: Social, Games (waiting for the build to be confirmed).
+
+## Build status update (2026-12-26)
+- **GitHub Actions Gradle build succeeded** (debug and release, run 51917856359): a debug APK was produced. Details in BUILD_REPORT.md.
+- **Device testing has not been done.** Behaviour on real phones (Android 15 and older, different makers) is unverified.
+- Incomplete / not started: Social, Games.
