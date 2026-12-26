@@ -77,8 +77,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # The action's own license step failed on the hosted runner ("7 of 8 SDK package licenses
+      # not accepted"), so licenses are accepted here with the published license hashes instead.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: false
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK/licenses"
+          printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\nd56f5187479451eabf01fb78af6dfcb131a6481e\n8933bad161af4178b1185d1a37fbf41ea5269c55\n' > "$SDK/licenses/android-sdk-license"
+          printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' > "$SDK/licenses/android-sdk-preview-license"
+          echo "Licenses written to $SDK/licenses"; ls "$SDK/licenses"
 
       - name: Set up Gradle (with caching)
         uses: gradle/actions/setup-gradle@v4
