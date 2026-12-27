@@ -293,7 +293,7 @@ private fun BitmapContent(context: Context, cfg: GlassConfig, design: BitmapDesi
     val accent = if (cfg.color != 0) cfg.color else design.defaultColor
     val bmp = remember(design.id, wPx, hPx, today, cfg.color, cfg.monthOffset, wx, pv, hv, bv, qv) {
         val data = DesignData(today, cfg.monthOffset, first, Locale.getDefault(), accent, wx, pv, hv, bv, qv)
-        GlassRender.render(context, wPx, hPx, density, design.vw, design.vh) { sc -> design.draw(sc, data) }
+        GlassRender.render(context, wPx, hPx, density, design.vw, design.vh, drawPanel = design.panel) { sc -> design.draw(sc, data) }
     }
     if (bmp == null) {
         Box(GlanceModifier.fillMaxSize().clickable(tap)) {}

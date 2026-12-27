@@ -68,6 +68,8 @@ class BitmapDesign(
     val nav: NavZones? = null,
     val overlay: TimeOverlay? = null,
     val zones: ((DesignData) -> List<Zone>)? = null,
+    /** False = no glass panel and no border at all: the bitmap is genuinely transparent behind the drawing. */
+    val panel: Boolean = true,
     val draw: (Scene, DesignData) -> Unit
 ) : GlassDesign(id, title, note, defaultColor)
 
@@ -95,7 +97,7 @@ private fun Scene.monthGrid(
     for (c in 0 until 7) {
         val dow = d.first.plus(c.toLong())
         val label = if (narrow) dow.narrow(d.locale) else dow.short(d.locale).take(2)
-        textMid(label, x0 + c * pitchX, labelY, labelSize, GlassColors.DIM_WHITE, fonts.medium)
+        textMid(label, x0 + c * pitchX, labelY, labelSize, GlassColors.DIM_WHITE, fonts.systemBold)
     }
     for (w in 0 until g.weeks) {
         for (c in 0 until 7) {
@@ -104,9 +106,9 @@ private fun Scene.monthGrid(
             val cy = rowY0 + w * rowPitch
             if (d.showingCurrentMonth && day == d.today.dayOfMonth) {
                 disc(cx, cy, dotR, d.accent)
-                textMid(day.toString(), cx, cy, daySize, GlassColors.INK, fonts.bold)
+                textMid(day.toString(), cx, cy, daySize, GlassColors.INK, fonts.systemBold)
             } else {
-                textMid(day.toString(), cx, cy, daySize, GlassColors.WHITE, fonts.medium)
+                textMid(day.toString(), cx, cy, daySize, GlassColors.WHITE, fonts.systemBold)
             }
         }
     }
@@ -134,7 +136,8 @@ object GlassDesigns {
 
     private val calMonthCompact = BitmapDesign(
         "cal_month_compact", "Compact month", "Arrows change the month; tap the month name to return.", GlassColors.LIME, 200f, 200f,
-        nav = NavZones(RectF(136f, 8f, 162f, 42f), RectF(162f, 8f, 192f, 42f), RectF(8f, 8f, 132f, 42f))
+        nav = NavZones(RectF(136f, 8f, 162f, 42f), RectF(162f, 8f, 192f, 42f), RectF(8f, 8f, 132f, 42f)),
+        panel = false
     ) { sc, d ->
         val ym = d.viewMonth
         val title = ym.month.full(d.locale) + if (d.showingCurrentMonth) "" else " ${ym.year}"
@@ -146,7 +149,8 @@ object GlassDesigns {
 
     private val calMonthArrows = BitmapDesign(
         "cal_month_arrows", "Month with arrows", "Arrows change the month; tap the title to return.", GlassColors.LIME, 200f, 200f,
-        nav = NavZones(RectF(6f, 10f, 50f, 52f), RectF(150f, 10f, 194f, 52f), RectF(52f, 10f, 148f, 52f))
+        nav = NavZones(RectF(6f, 10f, 50f, 52f), RectF(150f, 10f, 194f, 52f), RectF(52f, 10f, 148f, 52f)),
+        panel = false
     ) { sc, d ->
         val ym = d.viewMonth
         sc.textMid("${ym.month.short(d.locale)} ${ym.year}", 100f, 31f, 17f, GlassColors.WHITE, sc.fonts.semibold, Paint.Align.CENTER, 100f)

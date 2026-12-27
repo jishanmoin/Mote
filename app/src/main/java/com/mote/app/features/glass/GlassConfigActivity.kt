@@ -329,7 +329,7 @@ private fun DesignCard(design: GlassDesign, cfg: GlassConfig, selected: Boolean,
                     val first: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
                     val data = DesignData(LocalDate.now(), 0, first, Locale.getDefault(), color, wx)
                     // Approximate density so the corner radius looks like it does on a real widget.
-                    GlassRender.render(context, wPx, hPx, wPx / (design.vw * 0.85f), design.vw, design.vh) { sc -> design.draw(sc, data) }
+                    GlassRender.render(context, wPx, hPx, wPx / (design.vw * 0.85f), design.vw, design.vh, drawPanel = (design as? BitmapDesign)?.panel ?: true) { sc -> design.draw(sc, data) }
                 }
                 if (bmp != null) {
                     Image(

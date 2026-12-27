@@ -139,3 +139,6 @@ Repository `jishanmoin/Mote`, branch `main`, workflow "Build Mote APK", run 5191
 Static checks 0 problems; weather 87, personal 150, health 76 and Quick Settings 5,408 JVM checks pass; QR 244/244; partial compile 297 classes; 493 stand-in renders produced. The GitHub Actions result for this change is recorded below once the run finishes. Device behaviour is not verified.
 
 **GitHub Actions for the clear-glass / lime-tile change:** run 51981786310 (commit db8b64e) completed with **success**. Gradle debug and release builds finished and the debug APK artifact was produced. Still no device test.
+
+## Step C2 (visual corrections) pre-build validation
+Static checks 0 problems; weather 87; calendar all passed; personal 150; health 76; QR 244/244 (ZXing); partial compile 297 classes; stand-in renders 156 + 40 + 99 + 198 and multi-size renders; Quick Settings 5408/5408. These are not a Gradle build; the GitHub Actions result is recorded below once the run finishes.

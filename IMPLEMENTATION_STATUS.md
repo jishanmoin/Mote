@@ -142,3 +142,12 @@ Your three screenshots of the original app's widgets running on your home screen
 - **Panel:** the real glass panel is almost see-through. Measured against the plain wallpaper, the panel adds only about 3-6 brightness levels (roughly a 5% white veil) plus a thin light border. Mote drew a solid dark card. Every Mote glass widget now uses clear glass (white 12% at the top fading to 5% at the bottom, same border).
 - **ON toggle tiles:** the real ON tile (Dark, Data) is filled solid lime with black icon and text. Mote drew a dark card with lime icon and text. All three tile layouts now fill the whole tile lime when ON, with dark icon and text; the sub-text stays readable. OFF, unknown and N/A tiles are unchanged.
 Not changed: the sliders, other widgets' content and layout. **Not checked on a device:** the new look is verified only through the stand-in renderer. Because the panel is clear, text on a busy wallpaper can be hard to read, as it is in the original.
+
+## Visual corrections after the reference home-screen comparison (Step C2)
+- **Fixed typography:** text is capped at about 0.87 dp per design unit (`GlassRender.TEXT_DP_PER_UNIT`). Geometry still scales with the widget; text no longer grows when a widget is enlarged and shrinks only when space is short (no clipping).
+- **Weather bar:** condition is now uppercase, regular system font, smaller; the low/high line is smaller and dim; icon smaller; the "Updated hh:mm" line is removed from this bar only (other weather designs keep it; stale/offline state is still shown by the existing fallbacks).
+- **Steps pill:** modest semibold number with thousands separator, small light dim "steps" label, thin progress bar, smaller runner icon.
+- **Calendar:** Compact month and Month with arrows have `panel = false`: no glass fill and no border, the bitmap is transparent behind the grid.
+- **Fonts:** new `GlassFonts.system` / `systemBold` (the phone's own system font) for calendar weekday labels and date numerals, Quick Settings tile labels and state lines, weather condition and low/high lines. Poppins stays for hero numbers and titles.
+- Kept: clear glass panels, solid lime ON tiles. No functionality, permission or interaction changed.
+- Not device-tested. Renders are Java2D stand-ins (the stand-in draws the system font as a generic sans).

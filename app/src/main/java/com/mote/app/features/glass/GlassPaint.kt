@@ -50,6 +50,10 @@ class GlassFonts private constructor(private val context: Context) {
     val semibold: Typeface = load(R.font.poppins_semibold, Typeface.DEFAULT_BOLD)
     val bold: Typeface = load(R.font.poppins_bold, Typeface.DEFAULT_BOLD)
 
+    /** The phone's own system font (a slab serif on some OnePlus/Oppo phones), as the reference app uses for labels. */
+    val system: Typeface = Typeface.DEFAULT
+    val systemBold: Typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+
     companion object {
         @Volatile
         private var instance: GlassFonts? = null
@@ -74,7 +78,9 @@ class Scene(
     private val oy: Float,
     private val widthPx: Int,
     private val heightPx: Int,
-    private val panel: Path
+    private val panel: Path,
+    /** Pixels per design unit for text. Capped by [GlassRender] so text keeps a fixed dp size when a widget grows. */
+    private val textScale: Float = scale
 ) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -92,7 +98,7 @@ class Scene(
         paint.typeface = face
         paint.color = color
         paint.textAlign = align
-        var px = size * scale
+        var px = size * textScale
         paint.textSize = px
         if (maxWidth != null) {
             val w = paint.measureText(text)
@@ -114,7 +120,7 @@ class Scene(
     fun measure(text: String, size: Float, face: Typeface): Float {
         paint.reset()
         paint.typeface = face
-        paint.textSize = size * scale
+        paint.textSize = size * textScale
         return paint.measureText(text) / scale
     }
 
@@ -286,12 +292,16 @@ object GlassRender {
     /** Panel corner radius in dp (pills get a smaller one automatically). */
     const val CORNER_DP = 26f
 
+    /** Maximum text size in dp per design unit (fixed typography). */
+    const val TEXT_DP_PER_UNIT = 0.87f
+
     /**
      * Draws the glass panel (clear, see-through glass with a thin light border, as on a real home screen) and then the design on top.
      * Returns null if the bitmap cannot be allocated (very low memory), so the caller can fall back.
      */
     fun render(
         context: Context, wPx: Int, hPx: Int, density: Float, vw: Float, vh: Float,
+        drawPanel: Boolean = true,
         draw: (Scene) -> Unit
     ): Bitmap? {
         if (wPx < 2 || hPx < 2) return null
@@ -310,19 +320,22 @@ object GlassRender {
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(0f, 0f, 0f, hPx.toFloat(), GlassColors.PANEL_TOP, GlassColors.PANEL_BOTTOM, Shader.TileMode.CLAMP)
         }
-        canvas.drawPath(path, fill)
+        if (drawPanel) canvas.drawPath(path, fill)
         val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = stroke
             shader = LinearGradient(0f, 0f, wPx.toFloat(), hPx.toFloat(), GlassColors.BORDER, 0x14FFFFFF, Shader.TileMode.CLAMP)
         }
-        canvas.drawPath(path, border)
+        if (drawPanel) canvas.drawPath(path, border)
 
         val scale = min(wPx / vw, hPx / vh)
+        // Fixed typography: text stops growing once the widget is larger than the default launcher size
+        // (about 0.87 dp per design unit); geometry still scales. Text shrinks only when space is short.
+        val textScale = min(scale, density * TEXT_DP_PER_UNIT)
         val ox = (wPx - vw * scale) / 2f
         val oy = (hPx - vh * scale) / 2f
         try {
-            draw(Scene(canvas, GlassFonts.get(context), scale, ox, oy, wPx, hPx, path))
+            draw(Scene(canvas, GlassFonts.get(context), scale, ox, oy, wPx, hPx, path, textScale))
         } catch (e: Exception) {
             com.mote.app.core.common.MoteLog.w("Glass design failed to draw", e)
         }

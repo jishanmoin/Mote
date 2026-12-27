@@ -92,10 +92,10 @@ object WxDesigns {
     private val bar = wxDesign("wx_bar", "Weather bar", "Temperature, condition, today's low and high.", 420f, 90f) { v, d ->
         disc(52f, 45f, 35f, d.accent)
         text(v.tempText, 52f, 55f, 29f, GlassColors.INK, fonts.bold, Paint.Align.CENTER, 56f)
-        text(v.condition?.titleCase() ?: "Conditions N/A", 104f, 47f, 26f, GlassColors.WHITE, fonts.semibold, Paint.Align.LEFT, 200f)
-        text("L:${v.temp(v.loC)} H:${v.temp(v.hiC)}", 104f, 72f, 19f, GlassColors.WHITE, fonts.regular, Paint.Align.LEFT, 200f)
-        if (v.icon == WxIcon.CLEAR_DAY) raySun(366f, 45f, 58f, d.accent) else weatherIcon(v.icon, 366f, 45f, 58f, d.accent)
-        stamp(v, 404f, 85f, 9f, Paint.Align.RIGHT, 130f)
+        // Reference proportions: uppercase regular title, smaller dim low/high line, no "Updated" line.
+        text((v.condition ?: "Conditions N/A").uppercase(), 104f, 44f, 18f, GlassColors.WHITE, fonts.system, Paint.Align.LEFT, 210f)
+        text("L:${v.temp(v.loC)} H:${v.temp(v.hiC)}", 104f, 65f, 14f, GlassColors.DIM_WHITE, fonts.system, Paint.Align.LEFT, 210f)
+        if (v.icon == WxIcon.CLEAR_DAY) raySun(366f, 45f, 50f, d.accent) else weatherIcon(v.icon, 366f, 45f, 50f, d.accent)
     }
 
     val weatherBar: List<GlassDesign> = listOf(bar)

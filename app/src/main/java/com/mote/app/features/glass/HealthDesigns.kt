@@ -84,10 +84,11 @@ object HealthDesigns {
         ) { sc, d ->
             val v = d.h ?: HealthView(stepsProblem = StepsProblem.NO_READING)
             if (v.steps == null) { sc.unavailable(d, 300f, 138f, "Steps", stepsHint(v.stepsProblem)); return@BitmapDesign }
-            sc.text(v.steps.toString(), 26f, 58f, 46f, GlassColors.WHITE, sc.fonts.bold, Paint.Align.LEFT, 190f)
-            sc.text("Steps", 26f, 86f, 21f, GlassColors.WHITE, sc.fonts.regular, Paint.Align.LEFT, 190f)
-            sc.runner(262f, 56f, 1.35f, GlassColors.WHITE)
-            sc.hBar(26f, 104f, 274f, 116f, StepMath.fraction(v.steps, v.stepGoal), d.accent, OLIVE_TRACK)
+            // Proportions of the reference pill: modest semibold number, small light label, thin bar.
+            sc.text(String.format(java.util.Locale.getDefault(), "%,d", v.steps), 16f, 56f, 30f, GlassColors.WHITE, sc.fonts.semibold, Paint.Align.LEFT, 200f)
+            sc.text("steps", 16f, 80f, 21f, GlassColors.DIM_WHITE, sc.fonts.light, Paint.Align.LEFT, 200f)
+            sc.runner(274f, 30f, 0.85f, GlassColors.WHITE)
+            sc.hBar(16f, 106f, 284f, 111f, StepMath.fraction(v.steps, v.stepGoal), d.accent, OLIVE_TRACK)
         }
     )
 

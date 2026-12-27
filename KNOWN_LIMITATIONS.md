@@ -95,3 +95,8 @@
 
 ## Clear glass panels (2026-12-26)
 Widget panels are now see-through, like the original app on a real home screen. White text on a light or busy wallpaper can be hard to read. There is no per-widget choice of a dark panel yet.
+
+## System font
+Calendar, Quick Settings label and weather subtitle text use the phone's own system font, so the look (for example a slab serif) follows the device's font setting and differs between phones. Poppins is bundled for numbers and titles only.
+## Fixed typography
+Text stops growing beyond the default 4-cell launcher size; on very large widgets text looks smaller relative to the panel by design.

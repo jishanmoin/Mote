@@ -176,8 +176,8 @@ object QsDesigns {
         val on = s == QsState.ON
         if (on) sc.fillPanel(d.accent)
         sc.qsIcon(fn, 62f, 68f, 25f, iconColor(s, d.accent), cut = d.accent)
-        sc.text(fn.shortLabel, 188f, 66f, 30f, if (on) GlassColors.INK else GlassColors.WHITE, sc.fonts.bold, Paint.Align.CENTER, 172f)
-        sc.text(QsMath.sub(s), 188f, 96f, 20f, sc.subColor(s, d.accent), sc.fonts.semibold, Paint.Align.CENTER, 172f)
+        sc.text(fn.shortLabel, 188f, 66f, 30f, if (on) GlassColors.INK else GlassColors.WHITE, sc.fonts.systemBold, Paint.Align.CENTER, 172f)
+        sc.text(QsMath.sub(s), 188f, 96f, 20f, sc.subColor(s, d.accent), sc.fonts.system, Paint.Align.CENTER, 172f)
     }
 
     // Type 2: centred icon, name under it
@@ -186,8 +186,8 @@ object QsDesigns {
         val on = s == QsState.ON
         if (on) sc.fillPanel(d.accent)
         sc.qsIcon(fn, 100f, 76f, 32f, iconColor(s, d.accent), cut = d.accent)
-        sc.text(fn.label, 100f, 142f, 23f, if (on) GlassColors.INK else GlassColors.WHITE, sc.fonts.regular, Paint.Align.CENTER, 176f)
-        sc.text(QsMath.sub(s), 100f, 168f, 16f, sc.subColor(s, d.accent), sc.fonts.regular, Paint.Align.CENTER, 176f)
+        sc.text(fn.label, 100f, 142f, 23f, if (on) GlassColors.INK else GlassColors.WHITE, sc.fonts.systemBold, Paint.Align.CENTER, 176f)
+        sc.text(QsMath.sub(s), 100f, 168f, 16f, sc.subColor(s, d.accent), sc.fonts.system, Paint.Align.CENTER, 176f)
     }
 
     // Type 4: icon only
