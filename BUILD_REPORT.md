@@ -142,3 +142,4 @@ Static checks 0 problems; weather 87, personal 150, health 76 and Quick Settings
 
 ## Step C2 (visual corrections) pre-build validation
 Static checks 0 problems; weather 87; calendar all passed; personal 150; health 76; QR 244/244 (ZXing); partial compile 297 classes; stand-in renders 156 + 40 + 99 + 198 and multi-size renders; Quick Settings 5408/5408. These are not a Gradle build; the GitHub Actions result is recorded below once the run finishes.
+Step C2 real GitHub Actions result: commit 9d9cbdd, run 52051879780 = success (assembleDebug and assembleRelease, artifacts uploaded). Still not device-tested.
